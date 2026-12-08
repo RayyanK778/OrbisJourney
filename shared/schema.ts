@@ -25,7 +25,14 @@ export interface Entity {
 // A territory record is one shape valid for a span of years. The pipeline's full version
 // is FinalRecord in pipeline/steps/validate.ts; the app receives the fields below.
 
-export const SCHEMA_VERSION = 1;
+/** Raised whenever a file's format changes, so the app can refuse data it can't read. */
+export const SCHEMA_VERSION = 2;
+
+/** An entity as entities.json stores it: with the first and last year any of its records covers. */
+export interface SiteEntity extends Entity {
+  from: number;
+  to: number;
+}
 
 /**
  * Properties of one territory inside a chunk file. Keys are one letter because they are
@@ -54,12 +61,14 @@ export interface ChunkTerritoryProps {
   x?: string[];
 }
 
-/** Label points carry what a symbol layer needs to place and filter its text. */
+/** Label points carry what a symbol layer needs to place, size and filter its text. */
 export interface ChunkLabelProps {
   n: number;
   l: string;
   a: number;
   b: number;
+  /** The territory's area in km², rounded. Larger territories get larger, higher-priority labels. */
+  s: number;
 }
 
 export interface ChunkFile {
@@ -80,6 +89,9 @@ export interface SourceInfo {
   sha256: string;
   license: string;
   attribution: string;
+  /** Where people can read about the source */
+  homepage: string;
+  /** The exact file downloaded */
   url: string;
 }
 

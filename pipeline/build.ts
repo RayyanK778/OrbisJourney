@@ -22,10 +22,10 @@ const log = (msg: string) => console.log(`[${((performance.now() - started) / 10
 const readJson = <T>(file: string): T => JSON.parse(fs.readFileSync(file, 'utf8'));
 
 // --- 1. Sources (downloaded and checksum-verified by fetch-sources.mjs) ---
-interface ManifestSource { description: string; version: string; license: string; url: string; file: string; sha256: string; attribution: string }
+interface ManifestSource { description: string; version: string; license: string; url: string; file: string; sha256: string; attribution: string; homepage: string }
 const manifest = readJson<{ sources: Record<string, ManifestSource> }>(PATHS.manifest);
 const sources: SourceInfo[] = Object.entries(manifest.sources).map(([id, s]) => ({
-  id, version: s.version, sha256: s.sha256, license: s.license, attribution: s.attribution, url: s.url,
+  id, version: s.version, sha256: s.sha256, license: s.license, attribution: s.attribution, homepage: s.homepage, url: s.url,
 }));
 const clio = manifest.sources.cliopatria;
 const clioDir = path.join(PATHS.raw, 'cliopatria');
@@ -78,9 +78,15 @@ log(`validated: ${errors.length} errors, ${issues.length - errors.length} warnin
 // --- 6–7. Encode and chunk (only when valid) ---
 let encoded: EncodeResult | null = null;
 if (errors.length === 0) {
+  // Each entity's overall years, for the territory panel
+  const years = new Map<string, { from: number; to: number }>();
+  for (const r of records) {
+    const y = years.get(r.entityId);
+    years.set(r.entityId, y ? { from: Math.min(y.from, r.from), to: Math.max(y.to, r.to) } : { from: r.from, to: r.to });
+  }
   encoded = await encode({
     records,
-    entities: identified.entities,
+    entities: identified.entities.map(e => ({ ...e, ...years.get(e.id)! })),
     corrections: corrected.applied.map(a => a.correction),
     sources,
     landGeojson: fs.readFileSync(path.join(PATHS.raw, 'naturalEarthLand', manifest.sources.naturalEarthLand.file), 'utf8'),

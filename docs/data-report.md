@@ -13,8 +13,8 @@
 | Corrections applied | 12, changing 79 records |
 | Errors | 0 |
 | Warnings to review | 823 |
-| Site data | 41 chunk files, 2.69 MB gzipped in total |
-| Largest chunk | 1800s: 0.38 MB gzipped |
+| Site data | 41 chunk files, 2.74 MB gzipped in total |
+| Largest chunk | 1800s: 0.39 MB gzipped |
 | Years with a border change | 499 |
 
 ## Sources
@@ -332,7 +332,7 @@ Pairs that cover at least 2,500 km² in common, or at least 10% of the smaller t
 
 ## Output files
 
-Written to `data/build/`, which is not committed.
+Written to `data/build/`, which is not committed. Besides the chunks, the globe loads `land.json` (267 KB gzipped) and `sea.json` (263 KB), the mask that stops borders at the coast.
 
 <details><summary>Chunk sizes</summary>
 
@@ -352,32 +352,32 @@ Written to `data/build/`, which is not committed.
 | chunks/c-900.json | 900 BCE – 801 BCE | 15 | 3 KB |
 | chunks/c-800.json | 800 BCE – 701 BCE | 48 | 7 KB |
 | chunks/c-700.json | 700 BCE – 601 BCE | 70 | 12 KB |
-| chunks/c-600.json | 600 BCE – 501 BCE | 85 | 13 KB |
+| chunks/c-600.json | 600 BCE – 501 BCE | 85 | 14 KB |
 | chunks/c-500.json | 500 BCE – 401 BCE | 129 | 19 KB |
 | chunks/c-400.json | 400 BCE – 301 BCE | 190 | 33 KB |
-| chunks/c-300.json | 300 BCE – 201 BCE | 334 | 48 KB |
-| chunks/c-200.json | 200 BCE – 101 BCE | 160 | 33 KB |
-| chunks/c-100.json | 100 BCE – 1 BCE | 193 | 36 KB |
-| chunks/c0.json | 1 CE – 99 CE | 151 | 26 KB |
+| chunks/c-300.json | 300 BCE – 201 BCE | 334 | 49 KB |
+| chunks/c-200.json | 200 BCE – 101 BCE | 160 | 34 KB |
+| chunks/c-100.json | 100 BCE – 1 BCE | 193 | 37 KB |
+| chunks/c0.json | 1 CE – 99 CE | 151 | 27 KB |
 | chunks/c100.json | 100 CE – 199 CE | 127 | 24 KB |
 | chunks/c200.json | 200 CE – 299 CE | 153 | 31 KB |
-| chunks/c300.json | 300 CE – 399 CE | 242 | 40 KB |
-| chunks/c400.json | 400 CE – 499 CE | 364 | 49 KB |
-| chunks/c500.json | 500 CE – 599 CE | 331 | 50 KB |
-| chunks/c600.json | 600 CE – 699 CE | 502 | 77 KB |
-| chunks/c700.json | 700 CE – 799 CE | 436 | 63 KB |
-| chunks/c800.json | 800 CE – 899 CE | 633 | 85 KB |
-| chunks/c900.json | 900 CE – 999 CE | 597 | 84 KB |
-| chunks/c1000.json | 1000 CE – 1099 CE | 789 | 105 KB |
-| chunks/c1100.json | 1100 CE – 1199 CE | 590 | 80 KB |
-| chunks/c1200.json | 1200 CE – 1299 CE | 994 | 138 KB |
-| chunks/c1300.json | 1300 CE – 1399 CE | 906 | 131 KB |
-| chunks/c1400.json | 1400 CE – 1499 CE | 1,039 | 149 KB |
-| chunks/c1500.json | 1500 CE – 1599 CE | 964 | 168 KB |
-| chunks/c1600.json | 1600 CE – 1699 CE | 937 | 167 KB |
-| chunks/c1700.json | 1700 CE – 1799 CE | 1,223 | 233 KB |
-| chunks/c1800.json | 1800 CE – 1899 CE | 1,753 | 381 KB |
-| chunks/c1900.json | 1900 CE – 1999 CE | 1,424 | 305 KB |
-| chunks/c2000.json | 2000 CE | 192 | 72 KB |
+| chunks/c300.json | 300 CE – 399 CE | 242 | 41 KB |
+| chunks/c400.json | 400 CE – 499 CE | 364 | 50 KB |
+| chunks/c500.json | 500 CE – 599 CE | 331 | 51 KB |
+| chunks/c600.json | 600 CE – 699 CE | 502 | 79 KB |
+| chunks/c700.json | 700 CE – 799 CE | 436 | 64 KB |
+| chunks/c800.json | 800 CE – 899 CE | 633 | 88 KB |
+| chunks/c900.json | 900 CE – 999 CE | 597 | 86 KB |
+| chunks/c1000.json | 1000 CE – 1099 CE | 789 | 108 KB |
+| chunks/c1100.json | 1100 CE – 1199 CE | 590 | 83 KB |
+| chunks/c1200.json | 1200 CE – 1299 CE | 994 | 142 KB |
+| chunks/c1300.json | 1300 CE – 1399 CE | 906 | 134 KB |
+| chunks/c1400.json | 1400 CE – 1499 CE | 1,039 | 152 KB |
+| chunks/c1500.json | 1500 CE – 1599 CE | 964 | 171 KB |
+| chunks/c1600.json | 1600 CE – 1699 CE | 937 | 171 KB |
+| chunks/c1700.json | 1700 CE – 1799 CE | 1,223 | 238 KB |
+| chunks/c1800.json | 1800 CE – 1899 CE | 1,753 | 388 KB |
+| chunks/c1900.json | 1900 CE – 1999 CE | 1,424 | 311 KB |
+| chunks/c2000.json | 2000 CE | 192 | 73 KB |
 
 </details>

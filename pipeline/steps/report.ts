@@ -187,7 +187,8 @@ export function renderReport(input: ReportInput): string {
       formatRange(Math.max(start === 0 ? 1 : start, YEAR_RANGE.min), Math.min(start + encoded.index.chunkSize - 1, YEAR_RANGE.max));
     push(
       '## Output files',
-      'Written to `data/build/`, which is not committed.',
+      'Written to `data/build/`, which is not committed. ' +
+        `Besides the chunks, the globe loads \`land.json\` (${kb(encoded.landGzipBytes)} gzipped) and \`sea.json\` (${kb(encoded.seaGzipBytes)}), the mask that stops borders at the coast.`,
       '<details><summary>Chunk sizes</summary>',
       '',
       table(['Chunk', 'Years', 'Records', 'Gzipped'], Object.entries(encoded.index.chunks)

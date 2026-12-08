@@ -16,7 +16,7 @@ import {
   type ChunkLabelProps,
   type ChunkTerritoryProps,
   type CorrectionInfo,
-  type Entity,
+  type SiteEntity,
   type SourceInfo,
 } from '../../shared/schema.ts';
 import { CHUNK_SIZE, PRECISION, YEAR_RANGE } from '../config.ts';
@@ -27,9 +27,11 @@ import type { FinalRecord } from './validate.ts';
 export interface EncodeResult {
   index: BuildIndex;
   landGzipBytes: number;
+  seaGzipBytes: number;
 }
 
 const gzipSize = (s: string) => zlib.gzipSync(s, { level: 9 }).length;
+const SEA_MAX_LAT = 85;
 
 async function mapshaperRun(commands: string, input: Record<string, string>): Promise<Record<string, string>> {
   const out = await mapshaper.applyCommands(commands, input);
@@ -38,7 +40,7 @@ async function mapshaperRun(commands: string, input: Record<string, string>): Pr
 
 export async function encode(args: {
   records: FinalRecord[];
-  entities: Entity[];
+  entities: SiteEntity[];
   corrections: Correction[];
   sources: SourceInfo[];
   landGeojson: string;
@@ -54,8 +56,17 @@ export async function encode(args: {
   };
 
   // Land: the globe surface, with every attribute dropped
-  const land = (await mapshaperRun(`-i land.json -drop fields=* -o format=geojson precision=${PRECISION} land.json`, { 'land.json': args.landGeojson })).land;
+  const land = (await mapshaperRun(`-i land.json -drop fields=* -o format=geojson geojson-type=FeatureCollection precision=${PRECISION} land.json`, { 'land.json': args.landGeojson })).land;
   fs.writeFileSync(path.join(outDir, 'land.json'), land);
+
+  // Sea: everything that isn't land, drawn above the territories so that borders stop at
+  // the coast (Finding 10). This clips them on screen without changing the source shapes.
+  // The rectangle stops at 85°, the edge of the map's Web Mercator tiles.
+  const sea = (await mapshaperRun(
+    `-i land.json -rectangle bbox=-180,-${SEA_MAX_LAT},180,${SEA_MAX_LAT} name=sea + -erase land target=sea -o format=geojson geojson-type=FeatureCollection precision=${PRECISION} sea.json`,
+    { 'land.json': land },
+  )).sea;
+  fs.writeFileSync(path.join(outDir, 'sea.json'), sea);
 
   // Territories, numbered in time order so the numbers are stable between identical builds
   const records = [...args.records].sort((a, b) => a.from - b.from || a.id.localeCompare(b.id));
@@ -95,7 +106,7 @@ export async function encode(args: {
   const labels: Feature<Point, ChunkLabelProps>[] = labelPoints.features.map(f => ({
     type: 'Feature',
     geometry: f.geometry,
-    properties: { n: f.properties.n, l: f.properties.l, a: f.properties.a, b: f.properties.b },
+    properties: { n: f.properties.n, l: f.properties.l, a: f.properties.a, b: f.properties.b, s: Math.round(records[f.properties.n]!.area) },
   }));
 
   // Chunks
@@ -132,5 +143,5 @@ export async function encode(args: {
   const corrections: CorrectionInfo[] = args.corrections.map(c => ({ id: c.id, reason: c.reason, citations: c.citations }));
   write('corrections.json', corrections);
 
-  return { index, landGzipBytes: gzipSize(land) };
+  return { index, landGzipBytes: gzipSize(land), seaGzipBytes: gzipSize(sea) };
 }

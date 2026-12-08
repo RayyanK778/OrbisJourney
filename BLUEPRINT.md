@@ -1,7 +1,7 @@
 # OrbisJourney: Project Blueprint
 
-**Status:** Draft 4. Phases 0 and 1 are complete. Phase 0 results are in [docs/phase-0-results.md](docs/phase-0-results.md), and every data build writes [docs/data-report.md](docs/data-report.md).
-**Last updated:** 2026-11-20
+**Status:** Draft 5. Phases 0, 1 and 2 are complete: the website works, from the globe and timeline to the territory panel and credits page. Phase 0 results are in [docs/phase-0-results.md](docs/phase-0-results.md), and every data build writes [docs/data-report.md](docs/data-report.md).
+**Last updated:** 2026-12-08
 
 ## 1. Goal
 
@@ -118,6 +118,8 @@ The full list is in the data report, for review in Phase 3.
 
 **Finding 10: borders don't follow coastlines.** The paper explains that the shapes were traced from map images at about 40 km² per pixel and smoothed to 0.07°. They will spill into the sea and leave gaps along coasts on our land layer. Phase 2 should decide whether to clip territories to the land layer when building.
 
+**Decided in Phase 2: clip on screen, not in the data.** The pipeline builds a sea mask, the whole globe minus the land, and the app draws it above the territories. Borders stop at the coast, and clicks over the sea select nothing. The shapes themselves stay exactly as the source recorded them, so their areas, overlap checks and sources are unaffected. Clipping 13,550 shapes at build time would have changed the source geometry and made the build much slower. The gaps along coasts remain, as land with no color.
+
 ### 3.3 Data model
 
 Source records are transformed into two connected structures:
@@ -151,7 +153,7 @@ interface TerritoryRecord {
 
 A record can belong to several groupings at once. The Kingdom of Bohemia in 1305, for example, is in both the Holy Roman Empire and a personal union with Poland.
 
-The files the app loads carry these fields with one-letter keys to save space. [shared/schema.ts](shared/schema.ts) defines that format, and both the pipeline and the app import it.
+The files the app loads carry these fields with one-letter keys to save space. [shared/schema.ts](shared/schema.ts) defines that format, and both the pipeline and the app import it. Two additions serve the app: each entity in `entities.json` carries the first and last year of its records, and each label point carries its territory's area, which sets the label's size and priority. The format has a version number, which the app checks before reading.
 
 Initial confidence comes from the era, since Cliopatria has no per-record score. historical-basemaps labels all the sampled features from 2000 BCE to 1000 CE as approximate and those from 1914 and 2000 as legally defined, which supports this approach. Phase 1 uses provisional boundaries: approximate before 1000 CE, moderate from 1000 to 1815, and legally defined from 1816. Phase 3 will set the real ones.
 
@@ -170,9 +172,10 @@ The pipeline is a set of TypeScript files that Node runs directly, with one file
               and corrections or entity rules that match nothing.
               Warnings go to the report: overlapping territories, sudden
               area jumps, one entity filled twice at once
-6. Encode     Round coordinates, place label points, and store shared
-              borders once (TopoJSON). No simplification: the source is
-              already coarse (Phase 0)
+6. Encode     Round coordinates, place label points, build the sea mask
+              that stops borders at the coast, and store shared borders
+              once (TopoJSON). No simplification: the source is already
+              coarse (Phase 0)
 7. Chunk      Write per-century files, an index of years with border
               changes, and the entity and correction lists
 8. Report     Write docs/data-report.md, which is committed so its diffs
@@ -229,9 +232,11 @@ I found no published benchmark for this exact use, so Phase 0 tests the choice b
 
 ### 4.2 Application stack
 
-- **Interface:** React, TypeScript and Vite
+- **Interface:** React, TypeScript and Vite. MapLibre runs outside React, in a controller class that React calls when the year or selection changes.
+- **Pages:** The globe (`index.html`) and the about and credits page (`about.html`). Two real pages work on any static host without URL rewriting.
+- **Fonts:** Noto Serif, bundled with the site. MapLibre draws label lettering from the same font files through its `font-faces` style property, so no font server is needed.
 - **Hosting:** Any static host, with no backend, database or map API costs
-- **Shareable views:** The URL stores the year and camera position, for example `?year=-323&lat=33&lon=44&zoom=3`
+- **Shareable views:** The URL stores the year, the camera position and the selected entity, for example `?year=-323&lat=33&lon=44&zoom=3&sel=macedonian-empire`
 
 ### 4.3 How a year change works
 
@@ -255,6 +260,12 @@ Neighboring centuries load in the background so that scrubbing stays smooth. Pha
 - **Updates:** only the territories active in the chosen year are sent to the map ("setData"). It was the only method tested without long freezes. Filtering a whole century froze for over a second at century boundaries, and a ±25-year window froze for up to 1.3 s on each reload.
 - **Fast input:** while one year renders, only the latest requested year waits.
 
+Phase 2 added:
+
+- **No redraw when nothing changes.** If no border change falls between the year shown and the new one, according to the pipeline's list of change years, the map isn't touched. Most single-year steps before 1500 CE cost almost nothing.
+- **Crossfade.** The territories are drawn in two copies. A single change, such as a button press, fills the hidden copy and fades between the two in 220 ms. Rapid changes, such as dragging the slider, update the visible copy directly, because a fade would only blur them.
+- **Decoding stays on the main thread.** Phase 0 suggested a background worker if decoding stuttered. With a 4× slower CPU, loading a new century still took under 250 ms, so a worker isn't needed unless real devices show otherwise.
+
 ### 4.4 Project structure
 
 ```text
@@ -262,11 +273,16 @@ OrbisJourney/
 ├─ BLUEPRINT.md
 ├─ spike/               # Phase 0 test page and benchmark (reference only)
 ├─ app/                 # Website
+│  ├─ index.html        # The globe
+│  ├─ about.html        # About, sources and credits
+│  ├─ e2e/              # End-to-end test in Edge
 │  └─ src/
-│     ├─ globe/         # Map setup, layers, styling
-│     ├─ timeline/      # Slider, stepper, playback
-│     ├─ panels/        # Territory details, legend, credits
-│     └─ data/          # Chunk loading and caching
+│     ├─ globe/         # Map style, layers, year changes, hover and selection
+│     ├─ timeline/      # Slider, year entry, steppers, change jumps
+│     ├─ panels/        # Territory details
+│     ├─ about/         # The about page
+│     ├─ data/          # Loading and caching the site data
+│     └─ lib/           # Logic with unit tests: change years, URLs, colors, panel text
 ├─ pipeline/            # Data build (section 3.4)
 │  └─ steps/            # One file per step, with tests alongside
 ├─ shared/              # Used by pipeline and app: year handling, data file format
@@ -316,15 +332,17 @@ Required by the licenses and central to the site's credibility. It covers source
 
 ## 6. Performance targets
 
-Phase 0 tested these on a fast desktop, where all of them passed, apart from rare worst-case year changes in the 1900s. They still need testing on a typical laptop and a real phone ([results](docs/phase-0-results.md)).
+Phase 0 tested these on a fast desktop with a test page ([results](docs/phase-0-results.md)). Phase 2 measured the real site on the same PC in Edge, with the network slowed to broadband (25 Mbps, 40 ms) and, for the phone proxy, the CPU slowed 4×. Everything passes there, but a typical laptop and a real phone still haven't been tested, and the phone proxy doesn't slow the GPU.
 
-| Measure | Target |
-|---|---|
-| Globe rotation | 60 fps on a typical laptop, 30+ on a mid-range phone |
-| Year change, data already loaded | Under 100 ms |
-| Year change, new century file | Under 500 ms on broadband |
-| First view on broadband | Under 3 seconds |
-| Largest century file | Under 1.5 MB gzipped |
+| Measure | Target | Phase 2, desktop | Phase 2, phone proxy |
+|---|---|---|---|
+| Globe rotation | 60 fps on a typical laptop, 30+ on a mid-range phone | 165 fps, the display's maximum | 164 fps |
+| Year change, data already loaded | Under 100 ms | 1900s: 30 ms median, 103 ms worst | 1900s: 98 ms median, 190 ms worst |
+| Year change, new century file | Under 500 ms on broadband | 144 ms | 247 ms |
+| First view on broadband | Under 3 seconds | 1.7–1.9 s | 2.4 s |
+| Largest century file | Under 1.5 MB gzipped | 0.39 MB (1800s) | — |
+
+Year changes are measured to the first frame drawn with the new borders, not to the end of the crossfade.
 
 ## 7. Quality checks
 
@@ -332,7 +350,7 @@ Phase 0 tested these on a fast desktop, where all of them passed, apart from rar
 - **Unit tests (`npm test`):** Year arithmetic across the BCE/CE boundary, splitting records for corrections, entity rules, and chunk and change-year calculations.
 - **Benchmark-year review:** Compare 12 years with reference atlases and log the differences: 1500 BCE, 500 BCE, 323 BCE, 117 CE, 750, 1279, 1492, 1648, 1815, 1914, 1945 and 2000.
 - **Cross-checks:** CShapes for 1886 onward, and historical-basemaps at matching years to surface disagreements for review.
-- **Interface tests:** Year logic, especially the BCE/CE transition, and end-to-end tests of the timeline and territory selection.
+- **Interface tests:** `npm test` also covers the app's logic: change-year lookups, shareable URLs, colors and panel text. `npm run test:e2e` drives the built site in Edge. It checks that a link opens the right year, that the steppers cross from 1 BCE to 1 CE, that the slider reaches both ends, that the change jumps work, that clicking a territory shows its source and clicking the sea doesn't, that a shared link restores the selection, the phone-size layout, the about page, and that no request leaves the site.
 
 ## 8. Risks
 
@@ -353,7 +371,7 @@ Each phase ends with a concrete test of whether it's done.
 ### Phase 0: Prove the approach
 Create the GitHub repository (private at first, public since 2026-11-18), then render real Cliopatria data on a MapLibre globe, including the heaviest period (the 1900s), and scrub through the years.
 **Done when:** Section 6 targets are met or a fallback is chosen, and the chunk size and update method are decided.
-**Status: complete (2026-11-15).** MapLibre is confirmed, with TopoJSON in 100-year files updated by setData. Testing on a real phone and a typical laptop carries over into Phase 2.
+**Status: complete (2026-11-15).** MapLibre is confirmed, with TopoJSON in 100-year files updated by setData. Testing on a real phone and a typical laptop carried over into Phase 2, and is still open.
 
 ### Phase 1: Data foundation
 Build the pipeline, read the Cliopatria paper's limitations, generate initial entity mappings, and set up the corrections system and validation report.
@@ -367,6 +385,22 @@ Carried forward:
 ### Phase 2: Working first version
 Build the globe, timeline, border rendering, territory panel and credits page, and enable shareable URLs.
 **Done when:** A visitor can reach any year from 2000 BCE to 2000 CE, click a territory, and see its source.
+**Status: complete (2026-12-08).** The end-to-end test confirms each part of that in Edge, and the section 6 targets pass on this PC. What was built:
+- **Globe:** dark space background with atmosphere, flat-colored land and sea, zoom limited to levels 1–6.
+- **Borders:** a stable color per entity, lighter fills and softer borders for lower confidence, hover and selection outlines, a dashed outline for the selected territory's groupings, and labels sized by area. Borders stop at the coast (Finding 10).
+- **Timeline:** slider with a strip marking the 499 change years, a year box with a BCE/CE toggle, ±1/10/100 steppers, and previous and next change buttons.
+- **Territory panel:** period name, the years the shape covers, other recorded names, the entity's years, its groupings, certainty with an explanation, source and record ID, any corrections with citations, a Wikipedia link, and a prefilled "Report a mistake" link. A selection follows its entity through time and says when it isn't on the map.
+- **About page:** the accuracy principles, certainty levels, sources and licenses, every correction, the known limitations and how to report errors.
+- **Shareable URLs** with year, camera and selection, and a "Copy link" button.
+- **Carry-overs from Phases 0 and 1:** fonts are self-hosted, unchanged years skip the redraw, and the coastline is decided.
+
+Carried forward:
+- **Real devices:** a typical laptop and a mid-range phone still need testing. Only someone with those devices can do it (see the README).
+- **To Phase 3:** the coverage checklist and its page section, real confidence rules (the panel says the current ones are by period), and the review of validation warnings.
+- **To Phase 4:**
+  - Grouping color families. Coloring members by their grouping would change a state's color whenever it joins or leaves one, which conflicts with stable colors, so it needs a design decision.
+  - Keyboard and screen-reader access to territories on the globe. The timeline and panel already work by keyboard.
+  - Label density tuning, and terrain imagery in place of flat land.
 
 ### Phase 3: Accuracy and coverage
 Build the checklist, review benchmark years, close the highest-priority gaps, and set confidence levels.

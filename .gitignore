@@ -9,3 +9,7 @@ data/cache/
 spike/public/data/
 spike/dist/
 spike/bench/results/
+
+# Website build
+dist/
+app/e2e/results/
